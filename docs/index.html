@@ -225,7 +225,7 @@ function cardHTML(it) {
   let inner = "";
   if (it.id === "cash") {
     inner = liveBlock("cash", "Live — from the CRM books", blankRow("Open AR") + blankRow("Came in yesterday") + blankRow("Oldest unpaid invoice"))
-      + `<div class="connectrow"><input type="password" id="crmcode" placeholder="CRM passcode (stays on this device tab only)" autocomplete="off"><button id="crmbtn" type="button">Connect CRM</button></div>
+      + `<div class="connectrow"><input type="password" id="crmcode" placeholder="CRM passcode" autocomplete="off"><button id="crmbtn" type="button">Connect CRM</button></div>
          <div class="hint">Bank balance isn't in our apps — check the bank, then tick the sub-boxes. AR figures load from the live CRM books once connected.</div>`
       + subsHTML("cash", [["bank", "Bank balance checked"], ["arin", "AR by builder reviewed"], ["call", "Called or texted on the oldest unpaid invoice"]])
       + linksHTML([[URLS.finance, "Open AR — Sharma Finance"], [URLS.crm, "Open CRM invoices"]]);
@@ -298,7 +298,7 @@ function renderProgress() {
   const done = ITEMS.filter(it => c.checks[it.id]).length;
   const totalMins = ITEMS.reduce((a, it) => a + it.mins, 0);
   const doneMins = ITEMS.filter(it => c.checks[it.id]).reduce((a, it) => a + it.mins, 0);
-  $("#progresscount").textContent = `${done} of ${ITEMS.length} done · ${doneMins} of ${totalMins} min`;
+  $("#progresscount").textContent = `${done}/${ITEMS.length} done · ${doneMins}/${totalMins} min`;
   $("#progressbar").style.width = (done / ITEMS.length * 100) + "%";
   $("#streakline").textContent = "Streak: " + streak() + (streak() === 1 ? " day" : " days");
 }
