@@ -51,7 +51,17 @@
   .donebtn .box { width: 34px; height: 34px; border: 2.5px solid #264387; flex: none; display: flex; align-items: center; justify-content: center; font-size: 22px; color: #fff; background: #fff; }
   .card.done .donebtn .box { background: #F0A846; border-color: #F0A846; color: #1a2f61; }
   label.fld { display: block; font-size: 14px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: #5b6478; margin: 10px 0 4px; }
-  input[type="text"], input[type="number"], input[type="password"], textarea { width: 100%; font: inherit; font-size: 17px; padding: 11px 12px; border: 1.5px solid #b9c2d8; background: #fff; color: #1d2433; border-radius: 0; }
+  input[type="text"], input[type="number"], input[type="password"], textarea, select { width: 100%; font: inherit; font-size: 17px; padding: 11px 12px; border: 1.5px solid #b9c2d8; background: #fff; color: #1d2433; border-radius: 0; }
+  .reachcount { display: flex; align-items: baseline; gap: 9px; margin-top: 10px; }
+  .reachcount .rcbig { font-family: 'IBM Plex Mono', monospace; font-size: 44px; font-weight: 600; color: #1a2f61; line-height: 1; }
+  .reachcount .rcsmall { font-size: 16px; font-weight: 600; color: #5b6478; }
+  .reachrow { display: flex; align-items: center; gap: 10px; padding: 8px 2px; border-top: 1px solid #eef1f8; font-size: 16.5px; }
+  .reachrow .rno { font-family: 'IBM Plex Mono', monospace; font-weight: 600; font-size: 14px; color: #fff; background: #264387; min-width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; flex: none; }
+  .reachrow .rbody { flex: 1; }
+  .rmbtn { font: inherit; font-size: 20px; line-height: 1; font-weight: 700; color: #8a93a8; background: none; border: 1.5px solid #dfe4ee; width: 34px; height: 34px; cursor: pointer; flex: none; }
+  .autoline { display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 16.5px; color: #5b6478; padding: 4px 0; }
+  .autoline .box { width: 34px; height: 34px; border: 2.5px solid #b9c2d8; flex: none; display: flex; align-items: center; justify-content: center; font-size: 22px; color: #1a2f61; background: #fff; }
+  .autoline .box.on { background: #F0A846; border-color: #F0A846; }
   textarea { min-height: 52px; resize: vertical; }
   .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .variance { margin-top: 9px; font-size: 16px; background: #eef1f8; border: 1px solid #dfe4ee; padding: 9px 12px; display: none; }
@@ -164,15 +174,17 @@ const LS_KEY = "ownerChecklist.v1";
 let store = { current: null, history: [] };
 try { store = JSON.parse(localStorage.getItem(LS_KEY)) || store; } catch (e) {}
 function blankDay(date) {
-  return { date, checks: {}, subs: {}, touch: "", touchDone: false, margin: { job: "", estH: "", actH: "", estM: "", actM: "" }, cut: "", riskNote: "", crmSeen: false };
+  return { date, checks: {}, subs: {}, touch: "", touchDone: false, margin: { job: "", estH: "", actH: "", estM: "", actM: "" }, cut: "", riskNote: "", crmSeen: false, reach: [] };
 }
+function reachCount(c) { return (c.reach || []).length; }
+function isDone(c, it) { return it.id === "reach" ? reachCount(c) >= 10 : !!c.checks[it.id]; }
 function rollDay() {
   const today = etToday();
   if (!store.current) { store.current = blankDay(today); save(); return; }
   if (store.current.date !== today) {
     const c = store.current;
-    const doneCount = ITEMS.filter(it => c.checks[it.id]).length;
-    store.history.unshift({ date: c.date, done: doneCount, total: ITEMS.length, touch: c.touch || "", cut: c.cut || "", margin: (c.margin && c.margin.job) ? c.margin : null });
+    const doneCount = ITEMS.filter(it => isDone(c, it)).length;
+    store.history.unshift({ date: c.date, done: doneCount, total: ITEMS.length, touch: c.touch || "", cut: c.cut || "", margin: (c.margin && c.margin.job) ? c.margin : null, reach: (c.reach || []).slice() });
     store.history = store.history.slice(0, 120);
     store.current = blankDay(today);
     save();
@@ -183,7 +195,7 @@ function streak() {
   const byDate = {};
   store.history.forEach(h => { byDate[h.date] = h.done === h.total; });
   const cur = store.current;
-  if (cur && ITEMS.every(it => cur.checks[it.id])) byDate[cur.date] = true;
+  if (cur && ITEMS.every(it => isDone(cur, it))) byDate[cur.date] = true;
   let n = 0, d = etToday();
   if (!byDate[d]) d = addDays(d, -1);
   while (byDate[d]) { n++; d = addDays(d, -1); }
@@ -198,7 +210,8 @@ const ITEMS = [
   { id: "newwork", n: 4, title: "New work", mins: 30, sub: "Bids sent · bids won · new builders added · at least one builder or GC touch by you" },
   { id: "margin", n: 5, title: "Margin spot check", mins: 10, sub: "Pick one closed or invoiced job — labor hours and material cost vs the estimate" },
   { id: "risk", n: 6, title: "Fires and risk", mins: 10, sub: "Legal · DBPR license · COI / Hiscox insurance · mortgage deadlines this week" },
-  { id: "delete", n: 7, title: "Delete one thing", mins: 5, sub: "Kill one step, report or task that doesn't move cash, margin or new houses" }
+  { id: "delete", n: 7, title: "Delete one thing", mins: 5, sub: "Kill one step, report or task that doesn't move cash, margin or new houses" },
+  { id: "reach", n: 8, title: "Reach out to 10 prospects", mins: 30, sub: "Ten touches today — call, text or email. Log each one; this item checks itself off at 10" }
 ];
 const URLS = {
   finance: "https://sharmaelechvac.github.io/sharma-ar/",
@@ -267,7 +280,24 @@ function cardHTML(it) {
       <textarea id="cutwhat" placeholder="The step, report or task that dies today">${esc(c.cut)}</textarea>
       <div class="hint">If it doesn't move cash, margin or new houses, it goes.</div>`;
   }
-  const done = !!c.checks[it.id];
+  if (it.id === "reach") {
+    const list = (c.reach || []).map((r, i) =>
+      `<div class="reachrow"><span class="rno">${i + 1}</span><span class="rbody"><b>${esc(r.company)}</b>${r.contact ? " — " + esc(r.contact) : ""} · ${esc(r.method)}${r.result ? " · " + esc(r.result) : ""}</span><button class="rmbtn" data-rm-reach="${i}" type="button" aria-label="Remove touch ${i + 1}">×</button></div>`).join("");
+    inner = `<div class="reachcount"><span class="rcbig" id="reach-n">${reachCount(c)}</span><span class="rcsmall">/ 10 touches today</span></div>
+      <div id="reach-list">${list || `<div class="hint">No touches logged yet — first one below.</div>`}</div>
+      <label class="fld" for="r-company">Company</label><input type="text" id="r-company" placeholder="Builder / GC / prospect">
+      <div class="grid2">
+        <div><label class="fld" for="r-contact">Contact</label><input type="text" id="r-contact" placeholder="Name"></div>
+        <div><label class="fld" for="r-method">How</label><select id="r-method"><option>Call</option><option>Text</option><option>Email</option></select></div>
+      </div>
+      <label class="fld" for="r-result">Result</label><input type="text" id="r-result" placeholder="e.g. Sent intro, call back Friday, no answer">
+      <div class="connectrow"><button id="reach-add" type="button" style="flex:1">Add touch</button></div>`
+      + linksHTML([[URLS.leads, "Open Lead Tracker"]]);
+  }
+  const done = isDone(c, it);
+  const doneline = it.id === "reach"
+    ? `<div class="doneline"><div class="autoline"><span class="box ${done ? "on" : ""}">${done ? "✓" : ""}</span><span>${done ? "Done — 10 touches logged" : "Checks off on its own at 10 touches"}</span></div></div>`
+    : `<div class="doneline"><button class="donebtn" data-done="${it.id}" type="button"><span class="box">${done ? "✓" : ""}</span><span>${done ? "Done" : "Mark done"}</span></button></div>`;
   return `<section class="card ${done ? "done" : ""}" id="card-${it.id}">
     <div class="cardhead">
       <div class="num">${it.n}</div>
@@ -275,7 +305,7 @@ function cardHTML(it) {
       <div class="mins">${it.mins} MIN</div>
     </div>
     ${inner}
-    <div class="doneline"><button class="donebtn" data-done="${it.id}" type="button"><span class="box">${done ? "✓" : ""}</span><span>${done ? "Done" : "Mark done"}</span></button></div>
+    ${doneline}
   </section>`;
 }
 function subsHTML(id, pairs) {
@@ -295,9 +325,9 @@ function render() {
 }
 function renderProgress() {
   const c = store.current;
-  const done = ITEMS.filter(it => c.checks[it.id]).length;
+  const done = ITEMS.filter(it => isDone(c, it)).length;
   const totalMins = ITEMS.reduce((a, it) => a + it.mins, 0);
-  const doneMins = ITEMS.filter(it => c.checks[it.id]).reduce((a, it) => a + it.mins, 0);
+  const doneMins = ITEMS.filter(it => isDone(c, it)).reduce((a, it) => a + it.mins, 0);
   $("#progresscount").textContent = `${done}/${ITEMS.length} done · ${doneMins}/${totalMins} min`;
   $("#progressbar").style.width = (done / ITEMS.length * 100) + "%";
   $("#streakline").textContent = "Streak: " + streak() + (streak() === 1 ? " day" : " days");
@@ -309,6 +339,7 @@ function renderHistory() {
     if (x.touch) det += `<div class="hdetail">Touch: ${esc(x.touch)}</div>`;
     if (x.margin && x.margin.job) det += `<div class="hdetail">Margin check: ${esc(x.margin.job)} — labor ${esc(x.margin.estH)}→${esc(x.margin.actH)} hrs · material ${esc(money(Number(x.margin.estM)))}→${esc(money(Number(x.margin.actM)))}</div>`;
     if (x.cut) det += `<div class="hdetail">Cut: ${esc(x.cut)}</div>`;
+    if (x.reach && x.reach.length) det += `<div class="hdetail">Prospects: ${x.reach.length} touch${x.reach.length === 1 ? "" : "es"} — ${esc(x.reach.map(r => r.company).filter(Boolean).join(", "))}</div>`;
     return `<div class="hrow"><span class="hdate">${esc(prettyDate(x.date))}</span> <span class="hmeta">${x.done}/${x.total} done${x.done === x.total ? " · full day" : ""}</span>${det}</div>`;
   }).join("") : `<div class="empty">No past days yet — today is day one.</div>`;
   const cuts = [];
@@ -345,6 +376,18 @@ function bindCardEvents() {
   [["#m-job", "job"], ["#m-esth", "estH"], ["#m-acth", "actH"], ["#m-estm", "estM"], ["#m-actm", "actM"]].forEach(([id, k]) =>
     bind(id, v => { store.current.margin[k] = v; updateMarginVariance(); }));
   const cb = $("#crmbtn"); if (cb) cb.addEventListener("click", connectCRM);
+  const ra = $("#reach-add");
+  if (ra) ra.addEventListener("click", () => {
+    const company = ($("#r-company").value || "").trim();
+    if (!company) { $("#r-company").focus(); return; }
+    if (!store.current.reach) store.current.reach = [];
+    store.current.reach.push({ company, contact: ($("#r-contact").value || "").trim(), method: $("#r-method").value, result: ($("#r-result").value || "").trim() });
+    save(); render();
+  });
+  $$("[data-rm-reach]").forEach(btn => btn.addEventListener("click", () => {
+    store.current.reach.splice(Number(btn.getAttribute("data-rm-reach")), 1);
+    save(); render();
+  }));
 }
 
 /* ---------- live data ---------- */
